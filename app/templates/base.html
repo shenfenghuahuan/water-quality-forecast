@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} - 智慧水质监测系统</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+    <!-- Custom Academic Theme -->
+    <link href="/static/css/dark-theme.css" rel="stylesheet">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-droplet-fill"></i>
+                智慧水质监测
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.url.path == '/' %}active{% endif %}" href="/">
+                            <i class="bi bi-speedometer2 me-1"></i>分析驾驶舱
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.url.path == '/diagnosis' %}active{% endif %}" href="/diagnosis">
+                            <i class="bi bi-cpu me-1"></i>智能诊断
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.url.path == '/forecast' %}active{% endif %}" href="/forecast">
+                            <i class="bi bi-graph-up-arrow me-1"></i>趋势预警
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container-fluid py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <span>© 智慧水质监测与预警系统 | 基于机器学习的水质分析平台</span>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="text-center">
+            <div class="loading-spinner mb-3"></div>
+            <div class="text-accent">数据加载中...</div>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Common JS -->
+    <script>
+        // 显示/隐藏加载动画
+        function showLoading() {
+            $('#loadingOverlay').fadeIn(200);
+        }
+        
+        function hideLoading() {
+            $('#loadingOverlay').fadeOut(200);
+        }
+        
+        // 通用 AJAX 错误处理
+        $(document).ajaxError(function(event, jqXHR, settings, error) {
+            hideLoading();
+            console.error('AJAX Error:', error);
+        });
+        
+        // ECharts 学术论文风格主题配置
+        const academicTheme = {
+            backgroundColor: 'transparent',
+            textStyle: {
+                color: '#495057'
+            },
+            title: {
+                textStyle: {
+                    color: '#212529',
+                    fontWeight: 600
+                }
+            },
+            legend: {
+                textStyle: {
+                    color: '#495057'
+                }
+            },
+            xAxis: {
+                axisLine: {
+                    lineStyle: { color: '#adb5bd' }
+                },
+                axisLabel: {
+                    color: '#495057'
+                },
+                splitLine: {
+                    lineStyle: { color: '#e9ecef', type: 'dashed' }
+                }
+            },
+            yAxis: {
+                axisLine: {
+                    lineStyle: { color: '#adb5bd' }
+                },
+                axisLabel: {
+                    color: '#495057'
+                },
+                splitLine: {
+                    lineStyle: { color: '#e9ecef', type: 'dashed' }
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                borderColor: '#dee2e6',
+                borderWidth: 1,
+                textStyle: {
+                    color: '#212529'
+                }
+            },
+            grid: {
+                containLabel: true
+            }
+        };
+        
+        // 注册学术主题
+        echarts.registerTheme('dark-tech', academicTheme);
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-graph-up-arrow me-2"></i>水质趋势预警</h1>
+    <p class="subtitle">基于 Random Forest 机器学习模型的总磷浓度预测与超前预警系统</p>
+</div>
+
+<!-- 使用说明 -->
+<div class="alert alert-info border-0 mb-4" style="background: rgba(0, 188, 212, 0.1); border-left: 4px solid #00bcd4 !important;">
+    <div class="d-flex align-items-start">
+        <i class="bi bi-info-circle-fill me-3 fs-4" style="color: #00bcd4;"></i>
+        <div>
+            <h6 class="mb-1" style="color: #00bcd4;">使用说明</h6>
+            <p class="mb-0 small text-secondary">
+                选择监测站点和历史日期，系统将加载该日期前的历史数据，
+                并使用 Random Forest 回归模型预测未来 4-16 小时的总磷浓度变化趋势。
+                当预测值超过预警阈值时，系统会自动发出预警提示。
+            </p>
+            <p class="mb-0 small text-warning mt-2">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                提示：系统会自动筛选数据充足的站点（至少7个数据点），确保预测准确性。
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Panel -->
+<div class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label">
+                <i class="bi bi-water me-1"></i>流域
+            </label>
+            <select class="form-select" id="riverBasinSelect">
+                <option value="">全部流域</option>
+                {% for basin in river_basins %}
+                <option value="{{ basin }}">{{ basin }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">
+                <i class="bi bi-geo-alt me-1"></i>省份
+            </label>
+            <select class="form-select" id="provinceSelect">
+                <option value="">全部省份</option>
+                {% for province in provinces %}
+                <option value="{{ province }}">{{ province }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">
+                <i class="bi bi-pin-map me-1"></i>监测站点
+            </label>
+            <select class="form-select" id="siteSelect">
+                <option value="-1">请先选择省份或流域</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">
+                <i class="bi bi-calendar-event me-1"></i>观测日期
+            </label>
+            <input type="date" class="form-control" id="referenceDate" value="{{ max_date }}" min="{{ min_date }}" max="{{ max_date }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">
+                <i class="bi bi-clock me-1"></i>预测步数
+            </label>
+            <select class="form-select" id="forecastSteps">
+                <option value="4">4 小时（1 步）</option>
+                <option value="8">8 小时（2 步）</option>
+                <option value="12" selected>12 小时（3 步）</option>
+                <option value="16">16 小时（4 步）</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button class="btn btn-primary w-100" id="startPredictBtn" disabled>
+                <i class="bi bi-cpu me-1"></i>预测
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Typical Cases Tab -->
+<div class="mt-3 mb-3">
+    <button class="btn btn-outline-info btn-sm" id="showTypicalCasesBtn">
+        <i class="bi bi-star me-1"></i>典型预警案例
+    </button>
+</div>
+
+<!-- Loading Indicator -->
+<div class="text-center py-5" id="loadingIndicator" style="display: none;">
+    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+        <span class="visually-hidden">加载中...</span>
+    </div>
+    <p class="mt-3 text-secondary">正在加载数据并执行预测...</p>
+</div>
+
+<!-- Alert Box (Hidden by default) -->
+<div class="alert-box mb-4" id="alertBox" style="display: none;">
+    <div class="row align-items-center">
+        <div class="col-auto">
+            <div class="alert-icon">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+        </div>
+        <div class="col">
+            <h4 class="text-danger mb-1" id="alertTitle">⚠️ 预警：未来总磷将超标</h4>
+            <p class="mb-0 text-secondary" id="alertMessage">
+                预测总磷浓度将达到 <span class="text-danger fw-bold" id="alertValue">0.25</span> mg/L，
+                超过预警阈值 <span class="text-warning" id="alertThreshold">0.2</span> mg/L
+            </p>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-danger" id="dismissAlert">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content (Hidden until prediction) -->
+<div id="mainContent" style="display: none;">
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="bi bi-database"></i></div>
+                <div class="kpi-value" id="statDataPoints">--</div>
+                <div class="kpi-label">历史数据点数</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="bi bi-droplet"></i></div>
+                <div class="kpi-value" id="statCurrentValue">--</div>
+                <div class="kpi-label">当前总磷值 (mg/L)</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card warning">
+                <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                <div class="kpi-value" id="statPredictedMax">--</div>
+                <div class="kpi-label">预测最高值 (mg/L)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Chart Area -->
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>
+                        <i class="bi bi-activity me-2"></i>
+                        <span id="chartTitle">总磷浓度时序预测图</span>
+                    </span>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-primary me-2">●</span>
+                            <small class="text-muted">历史数据</small>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-warning me-2">●</span>
+                            <small class="text-muted">ML 预测</small>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-danger me-2">- -</span>
+                            <small class="text-muted">预警阈值</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="forecastChart" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prediction Details -->
+    <div class="row g-4 mt-2">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-table me-2"></i>预测详情
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="predictionTable">
+                            <thead>
+                                <tr>
+                                    <th>预测时间</th>
+                                    <th>总磷 (mg/L)</th>
+                                    <th>预测步数</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">暂无预测数据</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-bar-chart me-2"></i>预测趋势分析
+                </div>
+                <div class="card-body">
+                    <div id="predictionTrendChart" style="height: 250px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Empty State -->
+<div class="text-center py-5" id="emptyState">
+    <i class="bi bi-graph-up-arrow display-1 text-secondary mb-3"></i>
+    <h4 class="text-secondary">选择站点和日期开始预测</h4>
+    <p class="text-muted">
+        请在上方选择监测站点和观测日期，然后点击"预测"按钮<br>
+        系统将使用 Random Forest 机器学习模型预测未来总磷浓度变化
+    </p>
+</div>
+
+<!-- Typical Cases Modal -->
+<div class="modal fade" id="typicalCasesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-star me-2"></i>典型预警案例
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">
+                    以下案例的最后观测值接近警戒线，适合用于演示预测后越过警戒线的预警效果。
+                </p>
+                <div id="typicalCasesList" class="list-group">
+                    <div class="text-center py-3">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 保存初始省份列表供前端使用
+    window.INITIAL_PROVINCES = {{ provinces | tojson }};
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/forecast.js"></script>
+{% endblock %}

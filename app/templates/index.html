@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-speedometer2 me-2"></i>历史数据分析驾驶舱</h1>
+    <p class="subtitle">全国水质监测站点数据可视化分析平台</p>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">开始日期</label>
+            <input type="date" class="form-control" id="startDate" value="{{ min_date }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">结束日期</label>
+            <input type="date" class="form-control" id="endDate" value="{{ max_date }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">省份/区域</label>
+            <select class="form-select" id="provinceSelect">
+                <option value="">全部省份</option>
+                {% for province in provinces %}
+                <option value="{{ province }}" {% if province == "北京市" %}selected{% endif %}>{{ province }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-primary w-100" id="analyzeBtn">
+                <i class="bi bi-search me-2"></i>开始分析
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-icon"><i class="bi bi-database"></i></div>
+            <div class="kpi-value" id="kpiTotalSamples">--</div>
+            <div class="kpi-label">总样本量</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card warning">
+            <div class="kpi-icon"><i class="bi bi-droplet-half"></i></div>
+            <div class="kpi-value" id="kpiAvgAmmonia">--</div>
+            <div class="kpi-label">平均氨氮 (mg/L)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card success">
+            <div class="kpi-icon"><i class="bi bi-check-circle"></i></div>
+            <div class="kpi-value" id="kpiGoodRate">--</div>
+            <div class="kpi-label">水质优良率 (%)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card danger">
+            <div class="kpi-icon"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="kpi-value" id="kpiWorstSite">--</div>
+            <div class="kpi-label">超标最严重站点</div>
+        </div>
+    </div>
+</div>
+
+<!-- Map and Chart -->
+<div class="row g-4">
+    <!-- Map -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-geo-alt me-2"></i>监测站点分布图
+                <span class="float-end text-muted small">点击站点查看详情</span>
+            </div>
+            <div class="card-body p-0">
+                <div id="mapContainer" class="map-container"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Trend Chart -->
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up me-2"></i>氨氮浓度变化趋势</span>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary active" data-granularity="month">月度</button>
+                    <button class="btn btn-outline-primary" data-granularity="year">年度</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="trendChart" style="height: 420px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Water Quality Distribution -->
+<div class="row g-4 mt-2">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2"></i>水质等级分布统计
+            </div>
+            <div class="card-body">
+                <div id="qualityPieChart" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart me-2"></i>主要水质参数平均值
+            </div>
+            <div class="card-body">
+                <div id="parametersChart" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/analysis.js"></script>
+{% endblock %}

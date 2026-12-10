@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-cpu me-2"></i>智能水质诊断</h1>
+    <p class="subtitle">基于机器学习模型的水质等级智能判定系统</p>
+</div>
+
+<div class="row g-4" style="align-items: stretch;">
+    <!-- Input Panel -->
+    <div class="col-lg-5 d-flex flex-column">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-input-cursor me-2"></i>水质参数录入
+            </div>
+            <div class="card-body">
+                <form id="diagnosisForm">
+                    <div class="row g-3">
+                        <!-- Temperature -->
+                        <div class="col-md-6">
+                            <label class="form-label">温度 (°C)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-thermometer-half"></i></span>
+                                <input type="number" class="form-control" name="temperature" 
+                                       step="0.1" min="-5" max="50" value="25.0" required>
+                            </div>
+                        </div>
+                        
+                        <!-- pH -->
+                        <div class="col-md-6">
+                            <label class="form-label">pH 值</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-droplet"></i></span>
+                                <input type="number" class="form-control" name="ph" 
+                                       step="0.01" min="0" max="14" value="7.5" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Dissolved Oxygen -->
+                        <div class="col-md-6">
+                            <label class="form-label">溶解氧 (mg/L)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-wind"></i></span>
+                                <input type="number" class="form-control" name="dissolved_oxygen" 
+                                       step="0.01" min="0" value="6.5" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Conductivity -->
+                        <div class="col-md-6">
+                            <label class="form-label">电导率 (μS/cm)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lightning"></i></span>
+                                <input type="number" class="form-control" name="conductivity" 
+                                       step="0.1" min="0" value="500" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Turbidity -->
+                        <div class="col-md-6">
+                            <label class="form-label">浊度 (NTU)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-cloud-haze"></i></span>
+                                <input type="number" class="form-control" name="turbidity" 
+                                       step="0.1" min="0" value="20" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Permanganate Index -->
+                        <div class="col-md-6">
+                            <label class="form-label">高锰酸盐指数 (mg/L)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-moisture"></i></span>
+                                <input type="number" class="form-control" name="permanganate_index" 
+                                       step="0.01" min="0" value="4.0" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Ammonia -->
+                        <div class="col-md-6">
+                            <label class="form-label">氨氮 (mg/L)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-droplet-fill"></i></span>
+                                <input type="number" class="form-control" name="ammonia" 
+                                       step="0.001" min="0" value="0.5" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Total Phosphorus -->
+                        <div class="col-md-6">
+                            <label class="form-label">总磷 (mg/L)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-circle"></i></span>
+                                <input type="number" class="form-control" name="total_phosphorus" 
+                                       step="0.001" min="0" value="0.1" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Total Nitrogen -->
+                        <div class="col-md-12">
+                            <label class="form-label">总氮 (mg/L)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-circle-fill"></i></span>
+                                <input type="number" class="form-control" name="total_nitrogen" 
+                                       step="0.01" min="0" value="1.0" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-cpu me-2"></i>智能诊断
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="resetBtn">
+                            <i class="bi bi-arrow-counterclockwise me-2"></i>重置参数
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- Quick Fill Examples -->
+                <div class="mt-4">
+                    <label class="form-label text-muted">快速填充示例数据：</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-sm btn-outline-success" data-example="good">
+                            优质水样
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning" data-example="moderate">
+                            中等水样
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" data-example="poor">
+                            劣质水样
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Result Panel -->
+    <div class="col-lg-7 d-flex flex-column">
+        <div class="d-flex flex-column h-100" style="gap: 1.5rem;">
+            <!-- Diagnosis Result -->
+            <div class="card flex-grow-1">
+                <div class="card-header">
+                    <i class="bi bi-clipboard-check me-2"></i>诊断结果
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center" style="min-height: 200px;">
+                    <div class="result-panel w-100" id="resultPanel">
+                        <div class="text-muted mb-3">
+                            <i class="bi bi-arrow-left-circle" style="font-size: 3rem;"></i>
+                        </div>
+                        <p class="text-secondary">请在左侧输入水质参数后点击"智能诊断"</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Probability Distribution -->
+            <div class="card flex-grow-1" id="probCard" style="display: none;">
+                <div class="card-header">
+                    <i class="bi bi-bar-chart me-2"></i>各等级概率分布
+                </div>
+                <div class="card-body">
+                    <div id="probContainer"></div>
+                </div>
+            </div>
+            
+            <!-- Radar Chart -->
+            <div class="card flex-grow-1" id="radarCard" style="display: none;">
+                <div class="card-header">
+                    <i class="bi bi-diagram-3 me-2"></i>水质特征画像
+                </div>
+                <div class="card-body">
+                    <div id="radarChart" class="radar-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/diagnosis.js"></script>
+{% endblock %}
